@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/secure_storage_service.dart';
 import 'otp_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -16,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController passwordController = TextEditingController();
 
   final AuthService authService = AuthService();
+  final SecureStorageService storageService = SecureStorageService();
 
   bool isLoading = false;
   bool hasPassword = false;
@@ -33,6 +35,28 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       await registerOrSetPassword(phone);
     }
+  }
+
+  Future<void> saveUserData(Map<String, dynamic> user) async {
+    final userId = int.tryParse(user['id'].toString());
+
+    if (userId == null) {
+      throw Exception('شناسه کاربر معتبر نیست.');
+    }
+
+    final token = user['access_token']?.toString() ?? '';
+
+    if (token.isEmpty) {
+      throw Exception('توکن ورود دریافت نشد.');
+    }
+
+    await storageService.saveUserData(
+      accessToken: token,
+      userId: userId,
+      fullName: user['full_name']?.toString() ?? '',
+      phoneNumber: user['phone_number']?.toString() ?? '',
+      role: user['role']?.toString() ?? 'customer',
+    );
   }
 
   Future<void> loginWithPassword(String phone) async {
@@ -54,10 +78,15 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       final user = buildUserData(response);
+
+      await saveUserData(user);
+
+      if (!mounted) return;
+
       Navigator.pop(context, user);
     } catch (e) {
       if (!mounted) return;
-      showMessage(e.toString());
+      showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
         setState(() => isLoading = false);
@@ -100,11 +129,15 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (user != null) {
+        await saveUserData(user);
+
+        if (!mounted) return;
+
         Navigator.pop(context, user);
       }
     } catch (e) {
       if (!mounted) return;
-      showMessage(e.toString());
+      showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
         setState(() => isLoading = false);

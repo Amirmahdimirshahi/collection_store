@@ -4,6 +4,8 @@ import '../models/product_model.dart';
 import '../services/product_service.dart';
 import '../services/cart_service.dart';
 import '../services/favorite_service.dart';
+import '../services/auth_service.dart';
+import '../services/secure_storage_service.dart';
 import '../widgets/category_item.dart';
 import '../widgets/product_card.dart';
 import 'product_detail_screen.dart';
@@ -33,6 +35,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final ProductService productService = ProductService();
   final CartService cartService = CartService();
+  final AuthService authService = AuthService();
+  final SecureStorageService secureStorageService = SecureStorageService();
   final TextEditingController searchController = TextEditingController();
 
   late Future<List<dynamic>> productsFuture;
@@ -59,6 +63,45 @@ class _HomePageState extends State<HomePage> {
     userRole = widget.userId == 0 ? 'guest' : 'user';
 
     productsFuture = productService.getProducts();
+    restoreSession();
+  }
+
+  Future<void> restoreSession() async {
+    try {
+      final savedUser = await secureStorageService.getUserData();
+
+      if (savedUser == null) return;
+
+      final token = savedUser['access_token']?.toString() ?? '';
+
+      if (token.isEmpty) return;
+
+      final response = await authService.getCurrentUser(token);
+      final serverUser = response['user'];
+
+      if (serverUser is! Map) return;
+
+      final restoredUser = Map<String, dynamic>.from(serverUser);
+      final restoredId = int.tryParse(restoredUser['id']?.toString() ?? '');
+
+      if (restoredId == null || !mounted) return;
+
+      setState(() {
+        userId = restoredId;
+        userName =
+            restoredUser['full_name']?.toString() ??
+            savedUser['full_name']?.toString() ??
+            'کاربر';
+        phoneNumber =
+            restoredUser['phone_number']?.toString() ??
+            savedUser['phone_number']?.toString() ??
+            '';
+        userRole = restoredUser['role']?.toString() ?? 'customer';
+        accessToken = token;
+      });
+
+      await loadFavoriteIds();
+    } catch (_) {}
   }
 
   @override
@@ -217,6 +260,10 @@ class _HomePageState extends State<HomePage> {
     );
 
     if (confirm != true || !mounted) return;
+
+    await secureStorageService.clearUserData();
+
+    if (!mounted) return;
 
     setState(() {
       userId = null;

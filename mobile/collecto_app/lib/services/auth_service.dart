@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class AuthService {
-  static const String baseUrl = 'http://192.168.1.247:8000';
+  static const String baseUrl = 'http://10.154.160.140:8000';
 
   Map<String, dynamic> decodeResponse(String body) {
     try {
@@ -115,6 +115,24 @@ class AuthService {
         'کد تأیید اشتباه است یا اعتبار آن تمام شده است',
       ),
     );
+  }
+
+  Future<Map<String, dynamic>> getCurrentUser(String accessToken) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/auth/me'),
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    final responseData = decodeResponse(response.body);
+
+    if (response.statusCode == 200) {
+      return responseData;
+    }
+
+    throw Exception(getErrorMessage(responseData, 'اعتبار ورود شما تأیید نشد'));
   }
 
   Future<void> sendPasswordResetCode(String phoneNumber) async {
