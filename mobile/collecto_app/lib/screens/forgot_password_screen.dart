@@ -23,9 +23,40 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool codeSent = false;
   bool showPassword = false;
 
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   void showMessage(String message) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: black));
+  }
+
+  InputDecoration fieldDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: label == 'شماره موبایل' ? '09123456789' : null,
+      prefixIcon: Icon(icon, color: gold),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: gold, width: 1.8),
+      ),
+    );
   }
 
   Future<void> sendRecoveryCode() async {
@@ -131,68 +162,55 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: cream,
         appBar: AppBar(
           title: const Text('بازیابی رمز عبور'),
           centerTitle: true,
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
         ),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Icon(
-                  Icons.lock_reset,
-                  size: 80,
-                  color: Color(0xFF245B45),
-                ),
-
+                const Icon(Icons.lock_reset, size: 80, color: gold),
                 const SizedBox(height: 24),
-
                 const Text(
                   'بازیابی رمز عبور',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: black,
+                  ),
                 ),
-
                 const SizedBox(height: 12),
-
                 const Text(
                   'برای تغییر رمز عبور، شماره موبایل خود را وارد کنید.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: TextStyle(color: Colors.black54),
                 ),
-
                 const SizedBox(height: 30),
-
                 TextField(
                   controller: phoneController,
                   enabled: !codeSent,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(
-                    labelText: 'شماره موبایل',
-                    hintText: '09123456789',
-                    prefixIcon: const Icon(Icons.phone_android),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: fieldDecoration(
+                    label: 'شماره موبایل',
+                    icon: Icons.phone_android,
                   ),
                 ),
-
                 if (!codeSent) ...[
                   const SizedBox(height: 24),
-
                   buildButton(
                     text: 'دریافت کد بازیابی',
                     onPressed: sendRecoveryCode,
                   ),
                 ],
-
                 if (codeSent) ...[
                   const SizedBox(height: 20),
-
                   TextField(
                     controller: codeController,
                     keyboardType: TextInputType.number,
@@ -200,24 +218,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     textAlign: TextAlign.center,
                     maxLength: 6,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: 'کد تأیید ۶ رقمی',
-                      prefixIcon: const Icon(Icons.password),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    decoration: fieldDecoration(
+                      label: 'کد تأیید ۶ رقمی',
+                      icon: Icons.password,
                     ),
                   ),
-
                   const SizedBox(height: 12),
-
                   TextField(
                     controller: passwordController,
                     obscureText: !showPassword,
                     textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(
-                      labelText: 'رمز عبور جدید',
-                      prefixIcon: const Icon(Icons.lock_outline),
+                    decoration: fieldDecoration(
+                      label: 'رمز عبور جدید',
+                      icon: Icons.lock_outline,
                       suffixIcon: IconButton(
                         onPressed: () {
                           setState(() {
@@ -228,38 +241,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           showPassword
                               ? Icons.visibility_off
                               : Icons.visibility,
+                          color: gold,
                         ),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 18),
-
                   TextField(
                     controller: confirmPasswordController,
                     obscureText: !showPassword,
                     textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(
-                      labelText: 'تکرار رمز عبور جدید',
-                      prefixIcon: const Icon(Icons.lock_reset),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    decoration: fieldDecoration(
+                      label: 'تکرار رمز عبور جدید',
+                      icon: Icons.lock_reset,
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
                   buildButton(
                     text: 'ثبت رمز عبور جدید',
                     onPressed: resetPassword,
                   ),
-
                   const SizedBox(height: 8),
-
                   TextButton(
                     onPressed: isLoading
                         ? null
@@ -271,7 +273,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               confirmPasswordController.clear();
                             });
                           },
-                    child: const Text('تغییر شماره موبایل'),
+                    child: const Text(
+                      'تغییر شماره موبایل',
+                      style: TextStyle(color: black),
+                    ),
                   ),
                 ],
               ],
@@ -289,8 +294,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -299,10 +304,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ? const SizedBox(
                 width: 25,
                 height: 25,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
+                child: CircularProgressIndicator(color: gold, strokeWidth: 2),
               )
             : Text(
                 text,

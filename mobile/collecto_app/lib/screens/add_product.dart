@@ -12,6 +12,10 @@ class AddProductPage extends StatefulWidget {
 }
 
 class _AddProductPageState extends State<AddProductPage> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController nameController = TextEditingController();
@@ -30,7 +34,43 @@ class _AddProductPageState extends State<AddProductPage> {
     productService = ProductService(accessToken: widget.accessToken);
   }
 
+  InputDecoration fieldDecoration({
+    required String label,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: black),
+      prefixIcon: Icon(icon, color: gold),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: gold),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: black, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.red, width: 1.5),
+      ),
+    );
+  }
+
   Future<void> saveProduct() async {
+    if (isLoading) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -51,7 +91,7 @@ class _AddProductPageState extends State<AddProductPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('محصول با موفقیت ثبت شد'),
-          backgroundColor: Colors.green,
+          backgroundColor: black,
         ),
       );
 
@@ -88,12 +128,15 @@ class _AddProductPageState extends State<AddProductPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: cream,
         appBar: AppBar(
-          title: const Text('افزودن محصول'),
+          title: const Text(
+            'افزودن محصول',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           centerTitle: true,
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -102,17 +145,35 @@ class _AddProductPageState extends State<AddProductPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'اطلاعات محصول جدید',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: black,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.inventory_2, color: gold, size: 30),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'اطلاعات محصول جدید',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            color: gold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'نام محصول',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.inventory_2),
+                  decoration: fieldDecoration(
+                    label: 'نام محصول',
+                    icon: Icons.inventory_2,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -124,10 +185,9 @@ class _AddProductPageState extends State<AddProductPage> {
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'دسته‌بندی',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.category),
+                  decoration: fieldDecoration(
+                    label: 'دسته‌بندی',
+                    icon: Icons.category,
                   ),
                   items: ['سکه', 'اسکناس', 'تمبر', 'سایر'].map((category) {
                     return DropdownMenuItem<String>(
@@ -135,32 +195,32 @@ class _AddProductPageState extends State<AddProductPage> {
                       child: Text(category),
                     );
                   }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        selectedCategory = value;
-                      });
-                    }
-                  },
+                  onChanged: isLoading
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setState(() {
+                              selectedCategory = value;
+                            });
+                          }
+                        },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: descriptionController,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'توضیحات محصول',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.description),
+                  decoration: fieldDecoration(
+                    label: 'توضیحات محصول',
+                    icon: Icons.description,
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'قیمت (تومان)',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.attach_money),
+                  decoration: fieldDecoration(
+                    label: 'قیمت (تومان)',
+                    icon: Icons.attach_money,
                   ),
                   validator: (value) {
                     final price = int.tryParse(value?.trim() ?? '');
@@ -175,10 +235,9 @@ class _AddProductPageState extends State<AddProductPage> {
                 TextFormField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'تعداد موجودی',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.numbers),
+                  decoration: fieldDecoration(
+                    label: 'تعداد موجودی',
+                    icon: Icons.numbers,
                   ),
                   validator: (value) {
                     final quantity = int.tryParse(value?.trim() ?? '');
@@ -189,24 +248,35 @@ class _AddProductPageState extends State<AddProductPage> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 28),
                 ElevatedButton(
                   onPressed: isLoading ? null : saveProduct,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF245B45),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    backgroundColor: black,
+                    foregroundColor: gold,
+                    disabledBackgroundColor: Colors.grey,
+                    padding: const EdgeInsets.symmetric(vertical: 17),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 2,
                   ),
                   child: isLoading
                       ? const SizedBox(
                           height: 24,
                           width: 24,
                           child: CircularProgressIndicator(
-                            color: Colors.white,
+                            color: gold,
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text('ثبت محصول', style: TextStyle(fontSize: 16)),
+                      : const Text(
+                          'ثبت محصول',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ],
             ),

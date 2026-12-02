@@ -5,9 +5,7 @@ class ProductCard extends StatelessWidget {
   final String price;
   final IconData icon;
   final VoidCallback? onTap;
-
   final bool isFavorite;
-
   final VoidCallback? onFavoriteTap;
 
   const ProductCard({
@@ -22,6 +20,10 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const black = Color(0xFF171717);
+    const gold = Color(0xFFC5A46D);
+    const cream = Color(0xFFF5F1E8);
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -30,6 +32,14 @@ class ProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: gold.withValues(alpha: 0.4)),
+          boxShadow: [
+            BoxShadow(
+              color: black.withValues(alpha: 0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Stack(
           children: [
@@ -37,29 +47,39 @@ class ProductCard extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 55, color: const Color(0xFF245B45)),
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: cream,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(icon, size: 48, color: gold),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     name,
                     textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
+                      color: black,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     price,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFF245B45),
+                      color: gold,
                       fontSize: 12,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
               ),
             ),
-
-            // دکمه علاقه‌مندی
             Positioned(
               top: 0,
               right: 0,
@@ -70,7 +90,7 @@ class ProductCard extends StatelessWidget {
                 onPressed: onFavoriteTap,
                 icon: Icon(
                   isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: isFavorite ? Colors.red : Colors.grey,
+                  color: isFavorite ? gold : Colors.grey,
                 ),
               ),
             ),

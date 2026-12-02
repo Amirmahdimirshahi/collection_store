@@ -24,6 +24,10 @@ class _CartScreenState extends State<CartScreen> {
   bool isLoading = false;
   Map<String, dynamic>? loggedInUser;
 
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   Future<void> submitOrder() async {
     final items = widget.cartService.items;
 
@@ -61,7 +65,6 @@ class _CartScreenState extends State<CartScreen> {
       }).toList();
 
       final orderService = OrderService(accessToken: token);
-
       final response = await orderService.createOrder(items: orderItems);
 
       widget.cartService.clearCart();
@@ -74,7 +77,7 @@ class _CartScreenState extends State<CartScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('سفارش شما با موفقیت ثبت شد. شماره سفارش: $orderId'),
-          backgroundColor: Colors.green,
+          backgroundColor: black,
         ),
       );
 
@@ -85,7 +88,7 @@ class _CartScreenState extends State<CartScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('ثبت سفارش ناموفق بود: $error'),
-          backgroundColor: Colors.red,
+          backgroundColor: Colors.red.shade800,
         ),
       );
     } finally {
@@ -102,11 +105,12 @@ class _CartScreenState extends State<CartScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F6F4),
+        backgroundColor: cream,
         appBar: AppBar(
           title: const Text('سبد خرید'),
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          centerTitle: true,
+          backgroundColor: black,
+          foregroundColor: gold,
         ),
         body: AnimatedBuilder(
           animation: widget.cartService,
@@ -118,15 +122,15 @@ class _CartScreenState extends State<CartScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 80,
-                      color: Colors.grey,
-                    ),
+                    Icon(Icons.shopping_cart_outlined, size: 80, color: gold),
                     SizedBox(height: 16),
                     Text(
                       'سبد خرید شما خالی است',
-                      style: TextStyle(fontSize: 18),
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: black,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -143,7 +147,13 @@ class _CartScreenState extends State<CartScreen> {
                       final item = items[index];
 
                       return Card(
+                        color: Colors.white,
+                        elevation: 2,
                         margin: const EdgeInsets.only(bottom: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: gold.withValues(alpha: 0.35)),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Row(
@@ -151,7 +161,7 @@ class _CartScreenState extends State<CartScreen> {
                               const Icon(
                                 Icons.inventory_2_outlined,
                                 size: 40,
-                                color: Color(0xFF245B45),
+                                color: gold,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -163,11 +173,23 @@ class _CartScreenState extends State<CartScreen> {
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
+                                        color: black,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
-                                    Text('قیمت: ${item.product.price} تومان'),
-                                    Text('جمع: ${item.totalPrice} تومان'),
+                                    Text(
+                                      'قیمت: ${item.product.price} تومان',
+                                      style: const TextStyle(
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    Text(
+                                      'جمع: ${item.totalPrice} تومان',
+                                      style: const TextStyle(
+                                        color: gold,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                     const SizedBox(height: 8),
                                     Row(
                                       children: [
@@ -182,9 +204,16 @@ class _CartScreenState extends State<CartScreen> {
                                                 },
                                           icon: const Icon(
                                             Icons.remove_circle_outline,
+                                            color: gold,
                                           ),
                                         ),
-                                        Text('${item.quantity}'),
+                                        Text(
+                                          '${item.quantity}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: black,
+                                          ),
+                                        ),
                                         IconButton(
                                           onPressed:
                                               isLoading ||
@@ -199,6 +228,7 @@ class _CartScreenState extends State<CartScreen> {
                                                 },
                                           icon: const Icon(
                                             Icons.add_circle_outline,
+                                            color: gold,
                                           ),
                                         ),
                                       ],
@@ -228,16 +258,25 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 Container(
                   padding: const EdgeInsets.all(20),
-                  color: Colors.white,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: gold, width: 1.2)),
+                  ),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('تعداد کل محصولات:'),
+                          const Text(
+                            'تعداد کل محصولات:',
+                            style: TextStyle(color: black),
+                          ),
                           Text(
                             '${widget.cartService.itemCount}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: black,
+                            ),
                           ),
                         ],
                       ),
@@ -250,6 +289,7 @@ class _CartScreenState extends State<CartScreen> {
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
+                              color: black,
                             ),
                           ),
                           Text(
@@ -257,7 +297,7 @@ class _CartScreenState extends State<CartScreen> {
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF245B45),
+                              color: gold,
                             ),
                           ),
                         ],
@@ -268,20 +308,29 @@ class _CartScreenState extends State<CartScreen> {
                         child: ElevatedButton(
                           onPressed: isLoading ? null : submitOrder,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF245B45),
-                            foregroundColor: Colors.white,
+                            backgroundColor: black,
+                            foregroundColor: gold,
                             padding: const EdgeInsets.all(15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           child: isLoading
                               ? const SizedBox(
                                   height: 22,
                                   width: 22,
                                   child: CircularProgressIndicator(
-                                    color: Colors.white,
+                                    color: gold,
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('ادامه و ثبت سفارش'),
+                              : const Text(
+                                  'ادامه و ثبت سفارش',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
                         ),
                       ),
                     ],

@@ -18,15 +18,17 @@ class OrderHistoryScreen extends StatefulWidget {
 }
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color background = Color(0xFFF5F1E8);
+
   late final OrderService orderService;
   late Future<List<Map<String, dynamic>>> ordersFuture;
 
   @override
   void initState() {
     super.initState();
-
     orderService = OrderService(accessToken: widget.accessToken);
-
     loadOrders();
   }
 
@@ -68,25 +70,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     switch (status.toLowerCase()) {
       case 'pending':
         return 'در انتظار بررسی';
-
       case 'confirmed':
         return 'تأیید شده';
-
       case 'shipped':
         return 'ارسال شده';
-
       case 'delivered':
         return 'تحویل شده';
-
       case 'cancelled':
         return 'لغو شده';
-
       case 'paid':
         return 'پرداخت شده';
-
       case 'completed':
         return 'تکمیل شده';
-
       default:
         return 'نامشخص';
     }
@@ -96,20 +91,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     switch (status.toLowerCase()) {
       case 'pending':
         return Colors.orange;
-
       case 'confirmed':
         return Colors.blue;
-
       case 'shipped':
         return Colors.indigo;
-
       case 'delivered':
       case 'completed':
         return Colors.green;
-
       case 'cancelled':
         return Colors.red;
-
       default:
         return Colors.grey;
     }
@@ -157,20 +147,140 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     }
   }
 
+  Widget buildOrderCard(Map<String, dynamic> order) {
+    final items = order['items'] as List? ?? [];
+    final status = order['status']?.toString() ?? '';
+
+    return Card(
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: gold.withValues(alpha: 0.25)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'سفارش شماره ${toPersianDigits(order['id'].toString())}',
+                    style: const TextStyle(
+                      color: black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: getStatusColor(status).withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      getStatusText(status),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: getStatusColor(status),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 26),
+            const Text(
+              'محصولات سفارش:',
+              style: TextStyle(color: black, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...items.map((item) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(item['product_name']?.toString() ?? 'محصول'),
+                    ),
+                    Text(
+                      'تعداد: ${toPersianDigits(item['quantity'].toString())}',
+                    ),
+                  ],
+                ),
+              );
+            }),
+            const Divider(height: 26),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'مبلغ کل:',
+                    style: TextStyle(color: black, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Text(
+                  formatPrice(order['total_price']),
+                  style: const TextStyle(
+                    color: black,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(Icons.calendar_month, size: 18, color: gold),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'تاریخ ثبت: ${formatDateTime(order['created_at'])}',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: background,
         appBar: AppBar(
-          title: const Text('تاریخچه سفارش‌ها'),
+          backgroundColor: black,
+          foregroundColor: gold,
           centerTitle: true,
+          title: const Text(
+            'تاریخچه سفارش‌ها',
+            style: TextStyle(color: gold, fontWeight: FontWeight.bold),
+          ),
         ),
         body: FutureBuilder<List<Map<String, dynamic>>>(
           future: ordersFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: CircularProgressIndicator(color: gold),
+              );
             }
 
             if (snapshot.hasError) {
@@ -187,10 +297,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     const Text('دریافت سفارش‌ها ناموفق بود.'),
                     const SizedBox(height: 12),
                     ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: black,
+                        foregroundColor: gold,
+                      ),
                       onPressed: () {
-                        setState(() {
-                          loadOrders();
-                        });
+                        setState(loadOrders);
                       },
                       child: const Text('تلاش مجدد'),
                     ),
@@ -206,15 +318,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.shopping_bag_outlined,
-                      size: 70,
-                      color: Colors.grey,
-                    ),
+                    Icon(Icons.shopping_bag_outlined, size: 70, color: gold),
                     SizedBox(height: 16),
                     Text(
                       'هنوز سفارشی ثبت نکرده‌اید.',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(color: black, fontSize: 16),
                     ),
                   ],
                 ),
@@ -222,122 +330,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             }
 
             return RefreshIndicator(
+              color: gold,
               onRefresh: refreshOrders,
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
                 itemCount: orders.length,
                 itemBuilder: (context, index) {
-                  final order = orders[index];
-
-                  final items = order['items'] as List? ?? [];
-
-                  final status = order['status']?.toString() ?? '';
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    elevation: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'سفارش شماره ${toPersianDigits(order['id'].toString())}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  getStatusText(status),
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                    color: getStatusColor(status),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 24),
-
-                          const Text(
-                            'محصولات سفارش:',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 12),
-
-                          ...items.map((item) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      item['product_name']?.toString() ??
-                                          'محصول',
-                                    ),
-                                  ),
-                                  Text(
-                                    'تعداد: ${toPersianDigits(item['quantity'].toString())}',
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-
-                          const Divider(height: 24),
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'مبلغ کل:',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                formatPrice(order['total_price']),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green,
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_month,
-                                size: 18,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  'تاریخ ثبت: ${formatDateTime(order['created_at'])}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
+                  return buildOrderCard(orders[index]);
                 },
               ),
             );

@@ -13,6 +13,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color background = Color(0xFFF5F1E8);
+
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
@@ -176,87 +180,145 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  InputDecoration inputDecoration({
+    required String label,
+    String? hint,
+    IconData? icon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: icon == null ? null : Icon(icon, color: gold),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.5)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: gold, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('ورود به کالکتو'), centerTitle: true),
+        backgroundColor: background,
+        appBar: AppBar(
+          backgroundColor: black,
+          foregroundColor: gold,
+          centerTitle: true,
+          title: const Text(
+            'ورود به کالکتو',
+            style: TextStyle(color: gold, fontWeight: FontWeight.bold),
+          ),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: SingleChildScrollView(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 50),
-
-                const Icon(
-                  Icons.account_circle,
-                  size: 90,
-                  color: Color(0xFF245B45),
+                const SizedBox(height: 45),
+                Container(
+                  width: 105,
+                  height: 105,
+                  decoration: BoxDecoration(
+                    color: black,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: const Icon(
+                    Icons.account_circle,
+                    size: 75,
+                    color: gold,
+                  ),
                 ),
-
-                const SizedBox(height: 24),
-
+                const SizedBox(height: 25),
                 const Text(
                   'به کالکتو خوش آمدید',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: black,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-
                 const SizedBox(height: 12),
-
-                const Text('شماره موبایل خود را وارد کنید'),
-
-                const SizedBox(height: 24),
-
+                const Text(
+                  'شماره موبایل خود را وارد کنید',
+                  style: TextStyle(color: Colors.black54),
+                ),
+                const SizedBox(height: 25),
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
                   enabled: !hasPassword,
-                  decoration: const InputDecoration(
-                    labelText: 'شماره موبایل',
-                    hintText: '09123456789',
-                    border: OutlineInputBorder(),
+                  decoration: inputDecoration(
+                    label: 'شماره موبایل',
+                    hint: '09123456789',
+                    icon: Icons.phone_android,
                   ),
                 ),
-
                 if (hasPassword) ...[
-                  const SizedBox(height: 20),
-
+                  const SizedBox(height: 18),
                   TextField(
                     controller: passwordController,
                     obscureText: true,
                     textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                      labelText: 'رمز عبور',
-                      border: OutlineInputBorder(),
+                    decoration: inputDecoration(
+                      label: 'رمز عبور',
+                      icon: Icons.lock_outline,
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
                   TextButton(
                     onPressed: isLoading ? null : openForgotPassword,
-                    child: const Text('رمز عبور را فراموش کرده‌ام'),
+                    child: const Text(
+                      'رمز عبور را فراموش کرده‌ام',
+                      style: TextStyle(color: black),
+                    ),
                   ),
                 ],
-
                 const SizedBox(height: 24),
-
                 SizedBox(
                   width: double.infinity,
+                  height: 52,
                   child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: black,
+                      foregroundColor: gold,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                     onPressed: isLoading ? null : continueLogin,
                     child: isLoading
-                        ? const CircularProgressIndicator()
-                        : Text(hasPassword ? 'ورود به حساب' : 'ادامه'),
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: gold,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : Text(
+                            hasPassword ? 'ورود به حساب' : 'ادامه',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
-
                 if (hasPassword) ...[
-                  const SizedBox(height: 8),
-
+                  const SizedBox(height: 10),
                   TextButton(
                     onPressed: isLoading
                         ? null
@@ -266,7 +328,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               passwordController.clear();
                             });
                           },
-                    child: const Text('تغییر شماره موبایل'),
+                    child: const Text(
+                      'تغییر شماره موبایل',
+                      style: TextStyle(color: black),
+                    ),
                   ),
                 ],
               ],

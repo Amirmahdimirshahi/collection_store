@@ -29,6 +29,10 @@ class _OtpScreenState extends State<OtpScreen> {
   bool isLoading = false;
   bool showPassword = false;
 
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   Future<void> verifyCode() async {
     final code = codeController.text.trim();
     final fullName = nameController.text.trim();
@@ -104,7 +108,33 @@ class _OtpScreenState extends State<OtpScreen> {
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: black));
+  }
+
+  InputDecoration fieldDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: gold),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: gold, width: 1.8),
+      ),
+    );
   }
 
   @override
@@ -121,12 +151,12 @@ class _OtpScreenState extends State<OtpScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: cream,
         appBar: AppBar(
           title: const Text('تأیید شماره موبایل'),
           centerTitle: true,
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
         ),
         body: Center(
           child: SingleChildScrollView(
@@ -134,14 +164,8 @@ class _OtpScreenState extends State<OtpScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.verified_user_outlined,
-                  size: 75,
-                  color: Color(0xFF245B45),
-                ),
-
+                const Icon(Icons.verified_user_outlined, size: 75, color: gold),
                 const SizedBox(height: 24),
-
                 Text(
                   widget.requiresName
                       ? 'ساخت حساب کاربری'
@@ -149,54 +173,45 @@ class _OtpScreenState extends State<OtpScreen> {
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
+                    color: black,
                   ),
                 ),
-
                 const SizedBox(height: 12),
-
                 const Text(
                   'کد تأیید را وارد کنید و رمز عبور خود را تعیین کنید.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                  style: TextStyle(color: Colors.black54, fontSize: 14),
                 ),
-
                 const SizedBox(height: 12),
-
                 Text(
                   widget.phoneNumber,
                   textDirection: TextDirection.ltr,
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
+                    color: black,
                   ),
                 ),
-
                 const SizedBox(height: 30),
-
                 if (widget.requiresName) ...[
                   TextField(
                     controller: nameController,
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: 'نام و نام خانوادگی',
-                      prefixIcon: const Icon(Icons.person_outline),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    decoration: fieldDecoration(
+                      label: 'نام و نام خانوادگی',
+                      icon: Icons.person_outline,
                     ),
                   ),
-
                   const SizedBox(height: 18),
                 ],
-
                 TextField(
                   controller: passwordController,
                   obscureText: !showPassword,
                   textDirection: TextDirection.ltr,
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'رمز عبور جدید',
-                    prefixIcon: const Icon(Icons.lock_outline),
+                  decoration: fieldDecoration(
+                    label: 'رمز عبور جدید',
+                    icon: Icons.lock_outline,
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() {
@@ -205,32 +220,23 @@ class _OtpScreenState extends State<OtpScreen> {
                       },
                       icon: Icon(
                         showPassword ? Icons.visibility_off : Icons.visibility,
+                        color: gold,
                       ),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 TextField(
                   controller: confirmPasswordController,
                   obscureText: !showPassword,
                   textDirection: TextDirection.ltr,
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'تکرار رمز عبور',
-                    prefixIcon: const Icon(Icons.lock_reset),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  decoration: fieldDecoration(
+                    label: 'تکرار رمز عبور',
+                    icon: Icons.lock_reset,
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 TextField(
                   controller: codeController,
                   keyboardType: TextInputType.number,
@@ -238,25 +244,20 @@ class _OtpScreenState extends State<OtpScreen> {
                   textAlign: TextAlign.center,
                   maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: 'کد تأیید ۶ رقمی',
-                    prefixIcon: const Icon(Icons.password),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  decoration: fieldDecoration(
+                    label: 'کد تأیید ۶ رقمی',
+                    icon: Icons.password,
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 SizedBox(
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
                     onPressed: isLoading ? null : verifyCode,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF245B45),
-                      foregroundColor: Colors.white,
+                      backgroundColor: black,
+                      foregroundColor: gold,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -266,7 +267,7 @@ class _OtpScreenState extends State<OtpScreen> {
                             width: 25,
                             height: 25,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: gold,
                               strokeWidth: 2,
                             ),
                           )

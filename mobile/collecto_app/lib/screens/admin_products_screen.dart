@@ -13,6 +13,10 @@ class AdminProductsScreen extends StatefulWidget {
 }
 
 class _AdminProductsScreenState extends State<AdminProductsScreen> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   late final ProductService productService;
   late Future<List<dynamic>> productsFuture;
 
@@ -21,9 +25,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   @override
   void initState() {
     super.initState();
-
     productService = ProductService(accessToken: widget.accessToken);
-
     loadProducts();
   }
 
@@ -32,10 +34,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   }
 
   Future<void> refreshProducts() async {
-    setState(() {
-      loadProducts();
-    });
-
+    setState(loadProducts);
     await productsFuture;
   }
 
@@ -50,9 +49,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     if (!mounted) return;
 
     if (result == true) {
-      setState(() {
-        loadProducts();
-      });
+      setState(loadProducts);
     }
   }
 
@@ -80,14 +77,11 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     if (!mounted) return;
 
     if (result == true) {
-      setState(() {
-        loadProducts();
-      });
-
+      setState(loadProducts);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('محصول ویرایش شد.'),
-          backgroundColor: Colors.green,
+          backgroundColor: black,
         ),
       );
     }
@@ -107,19 +101,16 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: cream,
           title: const Text('حذف محصول'),
           content: Text('آیا از حذف «${product['name']}» اطمینان دارید؟'),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('انصراف'),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('حذف', style: TextStyle(color: Colors.red)),
             ),
           ],
@@ -138,15 +129,10 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        loadProducts();
-      });
+      setState(loadProducts);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('محصول حذف شد.'),
-          backgroundColor: Colors.green,
-        ),
+        const SnackBar(content: Text('محصول حذف شد.'), backgroundColor: black),
       );
     } catch (e) {
       if (!mounted) return;
@@ -169,7 +155,14 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     final quantity = product['quantity']?.toString() ?? '0';
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      color: Colors.white,
+      elevation: 2,
+      shadowColor: black.withValues(alpha: 0.08),
+      margin: const EdgeInsets.only(bottom: 14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: gold.withValues(alpha: 0.35)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -178,8 +171,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
             Row(
               children: [
                 const CircleAvatar(
-                  backgroundColor: Color(0xFFE6EFE9),
-                  child: Icon(Icons.inventory_2, color: Color(0xFF245B45)),
+                  backgroundColor: cream,
+                  child: Icon(Icons.inventory_2, color: gold),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -191,6 +184,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: black,
                         ),
                       ),
                       Text(
@@ -201,6 +195,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                   ),
                 ),
                 PopupMenuButton<String>(
+                  iconColor: black,
                   onSelected: (value) {
                     if (value == 'edit') {
                       editProduct(product);
@@ -218,10 +213,16 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                 ),
               ],
             ),
-            const Divider(height: 24),
-            Text('قیمت: $price تومان'),
-            const SizedBox(height: 6),
-            Text('موجودی: $quantity عدد'),
+            Divider(height: 24, color: gold.withValues(alpha: 0.35)),
+            Text(
+              'قیمت: $price تومان',
+              style: const TextStyle(color: black, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'موجودی: $quantity عدد',
+              style: const TextStyle(color: Colors.black87),
+            ),
           ],
         ),
       ),
@@ -233,18 +234,19 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: cream,
         appBar: AppBar(
-          title: const Text('مدیریت محصولات'),
+          title: const Text(
+            'مدیریت محصولات',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           centerTitle: true,
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
           actions: [
             IconButton(
               onPressed: () {
-                setState(() {
-                  loadProducts();
-                });
+                setState(loadProducts);
               },
               icon: const Icon(Icons.refresh),
               tooltip: 'بروزرسانی',
@@ -253,8 +255,8 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: openAddProduct,
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
+          backgroundColor: black,
+          foregroundColor: gold,
           icon: const Icon(Icons.add),
           label: const Text('افزودن محصول'),
         ),
@@ -262,7 +264,9 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           future: productsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: CircularProgressIndicator(color: gold),
+              );
             }
 
             if (snapshot.hasError) {
@@ -279,11 +283,12 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                     const Text('دریافت محصولات ناموفق بود.'),
                     TextButton(
                       onPressed: () {
-                        setState(() {
-                          loadProducts();
-                        });
+                        setState(loadProducts);
                       },
-                      child: const Text('تلاش مجدد'),
+                      child: const Text(
+                        'تلاش مجدد',
+                        style: TextStyle(color: black),
+                      ),
                     ),
                   ],
                 ),
@@ -297,6 +302,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
             }
 
             return RefreshIndicator(
+              color: gold,
               onRefresh: refreshProducts,
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
@@ -334,6 +340,10 @@ class EditProductDialog extends StatefulWidget {
 }
 
 class _EditProductDialogState extends State<EditProductDialog> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   late final TextEditingController nameController;
   late final TextEditingController descriptionController;
   late final TextEditingController priceController;
@@ -380,17 +390,13 @@ class _EditProductDialogState extends State<EditProductDialog> {
     descriptionController.dispose();
     priceController.dispose();
     quantityController.dispose();
-
     super.dispose();
   }
 
-  // ذخیره تغییرات محصول
   Future<void> saveProduct() async {
     if (isSaving) return;
 
-    if (!formKey.currentState!.validate()) {
-      return;
-    }
+    if (!formKey.currentState!.validate()) return;
 
     setState(() {
       isSaving = true;
@@ -421,12 +427,37 @@ class _EditProductDialogState extends State<EditProductDialog> {
     }
   }
 
+  InputDecoration fieldDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: black),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: gold),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: gold.withValues(alpha: 0.6)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: black, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: const Text('ویرایش محصول'),
+        backgroundColor: cream,
+        title: const Text(
+          'ویرایش محصول',
+          style: TextStyle(color: black, fontWeight: FontWeight.bold),
+        ),
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
@@ -435,21 +466,18 @@ class _EditProductDialogState extends State<EditProductDialog> {
               children: [
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'نام محصول'),
+                  decoration: fieldDecoration('نام محصول'),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'نام محصول را وارد کنید';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 12),
-
                 DropdownButtonFormField<String>(
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'دسته‌بندی'),
+                  decoration: fieldDecoration('دسته‌بندی'),
                   items: categories.map((item) {
                     return DropdownMenuItem<String>(
                       value: item,
@@ -466,45 +494,35 @@ class _EditProductDialogState extends State<EditProductDialog> {
                           }
                         },
                 ),
-
                 const SizedBox(height: 12),
-
                 TextFormField(
                   controller: descriptionController,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'توضیحات'),
+                  decoration: fieldDecoration('توضیحات'),
                 ),
-
                 const SizedBox(height: 12),
-
                 TextFormField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'قیمت (تومان)'),
+                  decoration: fieldDecoration('قیمت (تومان)'),
                   validator: (value) {
                     final price = int.tryParse(value ?? '');
-
                     if (price == null || price <= 0) {
                       return 'قیمت معتبر وارد کنید';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 12),
-
                 TextFormField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'موجودی'),
+                  decoration: fieldDecoration('موجودی'),
                   validator: (value) {
                     final quantity = int.tryParse(value ?? '');
-
                     if (quantity == null || quantity < 0) {
                       return 'موجودی معتبر وارد کنید';
                     }
-
                     return null;
                   },
                 ),
@@ -514,20 +532,23 @@ class _EditProductDialogState extends State<EditProductDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: isSaving
-                ? null
-                : () {
-                    Navigator.pop(context, false);
-                  },
-            child: const Text('انصراف'),
+            onPressed: isSaving ? null : () => Navigator.pop(context, false),
+            child: const Text('انصراف', style: TextStyle(color: black)),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: black,
+              foregroundColor: gold,
+            ),
             onPressed: isSaving ? null : saveProduct,
             child: isSaving
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: gold,
+                    ),
                   )
                 : const Text('ذخیره تغییرات'),
           ),

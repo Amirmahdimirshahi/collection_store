@@ -13,15 +13,17 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color cream = Color(0xFFF5F1E8);
+
   late final FavoriteService favoriteService;
   late Future<List<ProductModel>> favoritesFuture;
 
   @override
   void initState() {
     super.initState();
-
     favoriteService = FavoriteService(accessToken: widget.accessToken);
-
     favoritesFuture = favoriteService.getFavorites();
   }
 
@@ -44,7 +46,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('محصول از علاقه‌مندی‌ها حذف شد.')),
+        const SnackBar(
+          content: Text('محصول از علاقه‌مندی‌ها حذف شد.'),
+          backgroundColor: black,
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -70,22 +75,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget buildFavoritesList(List<ProductModel> favorites) {
     if (favorites.isEmpty) {
       return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.favorite_border, size: 75, color: Colors.grey),
-            SizedBox(height: 15),
-            Text(
-              'هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, color: Colors.grey),
-            ),
-          ],
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.favorite_border, size: 75, color: gold),
+              SizedBox(height: 15),
+              Text(
+                'هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: black),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     return RefreshIndicator(
+      color: gold,
       onRefresh: refreshFavorites,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -95,32 +104,44 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
           return Card(
             color: Colors.white,
+            elevation: 2,
+            shadowColor: black.withValues(alpha: 0.08),
             margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: gold.withValues(alpha: 0.35)),
+            ),
             child: ListTile(
               contentPadding: const EdgeInsets.all(12),
               leading: CircleAvatar(
                 radius: 27,
-                backgroundColor: const Color(0xFFE8F0EB),
+                backgroundColor: cream,
                 child: Icon(
                   getCategoryIcon(product.category),
-                  color: const Color(0xFF245B45),
+                  color: gold,
                   size: 28,
                 ),
               ),
               title: Text(
                 product.name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: black,
+                ),
               ),
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 7),
                 child: Text(
                   '${product.price} تومان',
-                  style: const TextStyle(color: Color(0xFF245B45)),
+                  style: const TextStyle(
+                    color: gold,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               trailing: IconButton(
                 tooltip: 'حذف از علاقه‌مندی‌ها',
-                icon: const Icon(Icons.favorite, color: Colors.red),
+                icon: const Icon(Icons.favorite, color: gold),
                 onPressed: () => removeFavorite(product.id),
               ),
             ),
@@ -135,11 +156,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: cream,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF245B45),
-          foregroundColor: Colors.white,
-          title: const Text('علاقه‌مندی‌های من'),
+          backgroundColor: black,
+          foregroundColor: gold,
+          title: const Text(
+            'علاقه‌مندی‌های من',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           centerTitle: true,
         ),
         body: FutureBuilder<List<ProductModel>>(
@@ -147,7 +171,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
-                child: CircularProgressIndicator(color: Color(0xFF245B45)),
+                child: CircularProgressIndicator(color: gold),
               );
             }
 
@@ -165,7 +189,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     const Text('دریافت علاقه‌مندی‌ها ناموفق بود.'),
                     TextButton(
                       onPressed: refreshFavorites,
-                      child: const Text('تلاش مجدد'),
+                      child: const Text(
+                        'تلاش مجدد',
+                        style: TextStyle(color: black),
+                      ),
                     ),
                   ],
                 ),

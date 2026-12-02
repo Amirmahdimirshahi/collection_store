@@ -50,8 +50,11 @@ class _HomePageState extends State<HomePage> {
   String searchQuery = '';
 
   int selectedIndex = 0;
-
   Set<int> favoriteIds = {};
+
+  static const Color black = Color(0xFF171717);
+  static const Color gold = Color(0xFFC5A46D);
+  static const Color background = Color(0xFFF5F1E8);
 
   @override
   void initState() {
@@ -64,6 +67,12 @@ class _HomePageState extends State<HomePage> {
 
     productsFuture = productService.getProducts();
     restoreSession();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> restoreSession() async {
@@ -101,13 +110,9 @@ class _HomePageState extends State<HomePage> {
       });
 
       await loadFavoriteIds();
-    } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
+    } catch (error) {
+      debugPrint('خطا در بازیابی حساب: $error');
+    }
   }
 
   Future<void> refreshProducts() async {
@@ -127,11 +132,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> loadFavoriteIds() async {
     if (accessToken.isEmpty) {
       if (!mounted) return;
-
-      setState(() {
-        favoriteIds.clear();
-      });
-
+      setState(() => favoriteIds.clear());
       return;
     }
 
@@ -219,23 +220,11 @@ class _HomePageState extends State<HomePage> {
       MaterialPageRoute(builder: (context) => const LoginScreen()),
     );
 
-    if (!mounted || user == null) {
-      return false;
-    }
+    if (!mounted || user == null) return false;
 
     updateUser(user);
 
     return accessToken.isNotEmpty;
-  }
-
-  Future<void> openAccount() async {
-    final loggedIn = await ensureLogin();
-
-    if (!mounted || !loggedIn) return;
-
-    setState(() {
-      selectedIndex = 3;
-    });
   }
 
   Future<void> logout() async {
@@ -285,7 +274,7 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted || !loggedIn) return;
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) =>
@@ -320,9 +309,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
 
-    if (!mounted) return;
-
-    await refreshProducts();
+    if (mounted) await refreshProducts();
   }
 
   Future<void> openAdminOrders() async {
@@ -349,9 +336,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
 
-    if (!mounted) return;
-
-    await refreshProducts();
+    if (mounted) await refreshProducts();
   }
 
   IconData getCategoryIcon(String category) {
@@ -368,9 +353,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<dynamic> filterProducts(List<dynamic> products) {
-    if (searchQuery.trim().isEmpty) {
-      return products;
-    }
+    if (searchQuery.trim().isEmpty) return products;
 
     final query = searchQuery.trim().toLowerCase();
 
@@ -387,38 +370,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> onNavigationSelected(int index) async {
-    if (index == 3) {
-      await openAccount();
-      return;
-    }
-
-    if (index == 2) {
+    if (index == 4) {
       final loggedIn = await ensureLogin();
-
       if (!mounted || !loggedIn) return;
-
-      setState(() {
-        selectedIndex = 2;
-      });
-
-      return;
     }
 
-    setState(() {
-      selectedIndex = index;
-    });
-
-    if (index == 0) {
+    if (index == 3) {
+      final loggedIn = await ensureLogin();
+      if (!mounted || !loggedIn) return;
       await loadFavoriteIds();
     }
 
     if (!mounted) return;
 
-    if (index == 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('بخش دسته‌بندی‌ها در حال تکمیل است.')),
-      );
-    }
+    setState(() {
+      selectedIndex = index;
+    });
   }
 
   Widget buildHomePage() {
@@ -440,11 +407,7 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 20),
             TextField(
               controller: searchController,
-              onChanged: (value) {
-                setState(() {
-                  searchQuery = value;
-                });
-              },
+              onChanged: (value) => setState(() => searchQuery = value),
               decoration: InputDecoration(
                 hintText: 'جستجوی سکه، اسکناس، تمبر و ...',
                 prefixIcon: const Icon(Icons.search),
@@ -453,19 +416,10 @@ class _HomePageState extends State<HomePage> {
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           searchController.clear();
-
-                          setState(() {
-                            searchQuery = '';
-                          });
+                          setState(() => searchQuery = '');
                         },
                       )
                     : null,
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
               ),
             ),
             const SizedBox(height: 25),
@@ -499,9 +453,7 @@ class _HomePageState extends State<HomePage> {
                   return const Center(
                     child: Padding(
                       padding: EdgeInsets.all(30),
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF245B45),
-                      ),
+                      child: CircularProgressIndicator(color: gold),
                     ),
                   );
                 }
@@ -526,8 +478,7 @@ class _HomePageState extends State<HomePage> {
                   );
                 }
 
-                final allProducts = snapshot.data ?? [];
-                final products = filterProducts(allProducts);
+                final products = filterProducts(snapshot.data ?? []);
 
                 if (products.isEmpty) {
                   return Center(
@@ -554,19 +505,13 @@ class _HomePageState extends State<HomePage> {
                     childAspectRatio: 0.85,
                   ),
                   itemBuilder: (context, index) {
-                    final product = products[index] as Map<String, dynamic>;
-
-                    final name = product['name']?.toString() ?? 'بدون نام';
+                    final product = Map<String, dynamic>.from(products[index]);
+                    final productModel = ProductModel.fromJson(product);
                     final category = product['category']?.toString() ?? '';
-                    final price = product['price']?.toString() ?? 'نامشخص';
-
-                    final productModel = ProductModel.fromJson(
-                      Map<String, dynamic>.from(product),
-                    );
 
                     return ProductCard(
-                      name: name,
-                      price: '$price تومان',
+                      name: product['name']?.toString() ?? 'بدون نام',
+                      price: '${product['price'] ?? 'نامشخص'} تومان',
                       icon: getCategoryIcon(category),
                       isFavorite: favoriteIds.contains(productModel.id),
                       onFavoriteTap: () => toggleFavorite(productModel.id),
@@ -600,8 +545,8 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 25),
           const CircleAvatar(
             radius: 48,
-            backgroundColor: Color(0xFF245B45),
-            child: Icon(Icons.person, size: 55, color: Colors.white),
+            backgroundColor: black,
+            child: Icon(Icons.person, size: 55, color: gold),
           ),
           const SizedBox(height: 18),
           Text(
@@ -622,38 +567,27 @@ class _HomePageState extends State<HomePage> {
               color: Colors.white,
             ),
             label: Text(userRole == 'admin' ? 'مدیر فروشگاه' : 'کاربر عادی'),
-            backgroundColor: const Color(0xFF245B45),
+            backgroundColor: black,
             labelStyle: const TextStyle(color: Colors.white),
           ),
           const SizedBox(height: 25),
           Card(
-            elevation: 1,
-            color: Colors.white,
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(
-                    Icons.person_outline,
-                    color: Color(0xFF245B45),
-                  ),
+                  leading: const Icon(Icons.person_outline, color: gold),
                   title: const Text('نام کاربر'),
                   subtitle: Text(userName),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(
-                    Icons.phone_outlined,
-                    color: Color(0xFF245B45),
-                  ),
+                  leading: const Icon(Icons.phone_outlined, color: gold),
                   title: const Text('شماره تلفن'),
                   subtitle: Text(phoneNumber),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(
-                    Icons.badge_outlined,
-                    color: Color(0xFF245B45),
-                  ),
+                  leading: const Icon(Icons.badge_outlined, color: gold),
                   title: const Text('شناسه کاربری'),
                   subtitle: Text(userId?.toString() ?? 'ثبت نشده'),
                 ),
@@ -662,13 +596,8 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 20),
           Card(
-            elevation: 1,
-            color: Colors.white,
             child: ListTile(
-              leading: const Icon(
-                Icons.receipt_long_outlined,
-                color: Color(0xFF245B45),
-              ),
+              leading: const Icon(Icons.receipt_long_outlined, color: gold),
               title: const Text(
                 'تاریخچه سفارش‌ها',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -681,13 +610,8 @@ class _HomePageState extends State<HomePage> {
           if (userRole == 'admin') ...[
             const SizedBox(height: 20),
             Card(
-              elevation: 1,
-              color: Colors.white,
               child: ListTile(
-                leading: const Icon(
-                  Icons.admin_panel_settings,
-                  color: Color(0xFF245B45),
-                ),
+                leading: const Icon(Icons.admin_panel_settings, color: gold),
                 title: const Text(
                   'پنل مدیریت فروشگاه',
                   style: TextStyle(fontWeight: FontWeight.bold),
@@ -699,13 +623,8 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 12),
             Card(
-              elevation: 1,
-              color: Colors.white,
               child: ListTile(
-                leading: const Icon(
-                  Icons.receipt_long,
-                  color: Color(0xFF245B45),
-                ),
+                leading: const Icon(Icons.receipt_long, color: gold),
                 title: const Text(
                   'مدیریت سفارش‌ها',
                   style: TextStyle(fontWeight: FontWeight.bold),
@@ -718,8 +637,6 @@ class _HomePageState extends State<HomePage> {
           ],
           const SizedBox(height: 20),
           Card(
-            elevation: 1,
-            color: Colors.white,
             child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
               title: const Text(
@@ -745,52 +662,320 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget buildAssistantPage() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 20),
+          Center(
+            child: Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                color: black,
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: const Icon(Icons.auto_awesome, color: gold, size: 48),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'دستیار هوشمند کالکتو',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'همراه هوشمند شما در دنیای کالاهای کلکسیونی',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey, fontSize: 14),
+          ),
+          const SizedBox(height: 30),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.auto_awesome, color: gold),
+                      SizedBox(width: 8),
+                      Text(
+                        'سلام! خوش آمدید',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'در آینده می‌توانید از من برای شناسایی کالاهای کلکسیونی، جست‌وجوی هوشمند، مقایسه محصولات و دریافت پیشنهاد متناسب با بودجه خود کمک بگیرید.',
+                    style: TextStyle(fontSize: 14, height: 1.8),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: background,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Text(
+                      'بخش دستیار هوشمند در حال آماده‌سازی است.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: black,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'قابلیت‌هایی که اضافه خواهند شد',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          buildAssistantFeature(
+            Icons.search,
+            'جست‌وجوی هوشمند',
+            'پیدا کردن محصولات با توضیح ساده و طبیعی',
+          ),
+          buildAssistantFeature(
+            Icons.compare_arrows,
+            'مقایسه محصولات',
+            'مقایسه ویژگی‌ها و قیمت کالاها',
+          ),
+          buildAssistantFeature(
+            Icons.lightbulb_outline,
+            'پیشنهاد هوشمند',
+            'پیشنهاد کالا بر اساس علاقه و بودجه',
+          ),
+          buildAssistantFeature(
+            Icons.monetization_on_outlined,
+            'راهنمای کلکسیون',
+            'کمک به شناخت و بررسی کالاهای کلکسیونی',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildAssistantFeature(
+    IconData icon,
+    String title,
+    String description,
+  ) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon, color: gold, size: 28),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(description),
+      ),
+    );
+  }
+
+  Widget buildCategoriesPage() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'دسته‌بندی محصولات',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'دسته موردنظر خود را انتخاب کنید.',
+            style: TextStyle(color: Colors.grey),
+          ),
+          const SizedBox(height: 20),
+          const Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              CategoryItem(title: 'سکه', icon: Icons.monetization_on),
+              CategoryItem(title: 'اسکناس', icon: Icons.payments),
+              CategoryItem(title: 'تمبر', icon: Icons.mail),
+              CategoryItem(title: 'اشیای قدیمی', icon: Icons.watch),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildNavigationItem({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    final isSelected = selectedIndex == index;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => onNavigationSelected(index),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 23, color: isSelected ? gold : Colors.white70),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  color: isSelected ? gold : Colors.white70,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget buildAssistantNavigationItem() {
+    final isSelected = selectedIndex == 2;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => onNavigationSelected(2),
+        borderRadius: BorderRadius.circular(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: gold,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? Colors.white : gold,
+                  width: isSelected ? 2 : 0,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: gold.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.auto_awesome, color: black, size: 27),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'دستیار هوشمند',
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? gold : Colors.white70,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildBottomNavigationBar() {
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+        decoration: BoxDecoration(
+          color: black,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          textDirection: TextDirection.rtl,
+          children: [
+            buildNavigationItem(
+              index: 0,
+              icon: selectedIndex == 0 ? Icons.home : Icons.home_outlined,
+              label: 'خانه',
+            ),
+            buildNavigationItem(
+              index: 1,
+              icon: selectedIndex == 1
+                  ? Icons.category
+                  : Icons.category_outlined,
+              label: 'دسته‌ها',
+            ),
+            buildAssistantNavigationItem(),
+            buildNavigationItem(
+              index: 3,
+              icon: selectedIndex == 3 ? Icons.favorite : Icons.favorite_border,
+              label: 'علاقه‌مندی',
+            ),
+            buildNavigationItem(
+              index: 4,
+              icon: selectedIndex == 4 ? Icons.person : Icons.person_outline,
+              label: 'حساب من',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildSelectedPage() {
+    switch (selectedIndex) {
+      case 1:
+        return buildCategoriesPage();
+      case 2:
+        return buildAssistantPage();
+      case 3:
+        return FavoritesScreen(
+          key: ValueKey('favorites-$accessToken'),
+          accessToken: accessToken,
+        );
+      case 4:
+        return buildAccountPage();
+      default:
+        return buildHomePage();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7F3),
+        backgroundColor: background,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF245B45),
+          automaticallyImplyLeading: false,
+          backgroundColor: black,
           foregroundColor: Colors.white,
           title: const Text(
             'کالکتو',
             style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
           ),
           centerTitle: true,
-          leading: PopupMenuButton<String>(
-            icon: const Icon(Icons.menu),
-            onSelected: (value) {
-              if (value == 'orders') {
-                openOrderHistory();
-              } else if (value == 'account') {
-                openAccount();
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem<String>(
-                value: 'orders',
-                child: Row(
-                  children: [
-                    Icon(Icons.receipt_long_outlined),
-                    SizedBox(width: 10),
-                    Text('تاریخچه سفارش‌ها'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'account',
-                child: Row(
-                  children: [
-                    Icon(Icons.person_outline),
-                    SizedBox(width: 10),
-                    Text('حساب من'),
-                  ],
-                ),
-              ),
-            ],
-          ),
           actions: [
             IconButton(
               icon: const Icon(Icons.shopping_cart_outlined),
@@ -808,44 +993,15 @@ class _HomePageState extends State<HomePage> {
 
                 if (!mounted) return;
 
-                if (user != null) {
-                  updateUser(user);
-                }
+                if (user != null) updateUser(user);
 
                 await refreshProducts();
               },
             ),
           ],
         ),
-        body: selectedIndex == 3
-            ? buildAccountPage()
-            : selectedIndex == 2
-            ? FavoritesScreen(accessToken: accessToken)
-            : buildHomePage(),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onNavigationSelected,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'خانه',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.category_outlined),
-              label: 'دسته‌ها',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              label: 'علاقه‌مندی',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'حساب من',
-            ),
-          ],
-        ),
+        body: buildSelectedPage(),
+        bottomNavigationBar: buildBottomNavigationBar(),
       ),
     );
   }
