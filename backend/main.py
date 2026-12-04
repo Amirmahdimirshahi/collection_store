@@ -43,6 +43,26 @@ create_tables()
 security_scheme = HTTPBearer()
 
 
+CATEGORIES = [
+    {
+        "name": "سکه",
+        "subcategories": ["ایرانی", "خارجی", "طلا", "نقره", "یادبود"]
+    },
+    {
+        "name": "اسکناس",
+        "subcategories": ["ایرانی", "خارجی", "قدیمی", "کلکسیونی"]
+    },
+    {
+        "name": "تمبر",
+        "subcategories": ["ایرانی", "خارجی", "قدیمی", "موضوعی"]
+    },
+    {
+        "name": "اشیای قدیمی",
+        "subcategories": ["لوازم عتیقه", "اسناد", "وسایل تاریخی"]
+    }
+]
+
+
 class Product(BaseModel):
     name: str
     category: str
@@ -121,10 +141,6 @@ def validate_password(password: str):
 
 
 def public_user(user: dict):
-    """
-    اطلاعات مجاز کاربر برای ارسال به Flutter
-    """
-
     return {
         "id": user["id"],
         "full_name": user["full_name"],
@@ -134,10 +150,6 @@ def public_user(user: dict):
 
 
 def create_login_response(user: dict):
-    """
-    ساخت پاسخ مشترک برای ورود کاربران
-    """
-
     safe_user = public_user(user)
     access_token = create_access_token(user)
 
@@ -190,6 +202,13 @@ def home():
     return {
         "message": "Welcome to Collection Store!",
         "status": "running"
+    }
+
+
+@app.get("/categories")
+def get_categories():
+    return {
+        "categories": CATEGORIES
     }
 
 
@@ -299,6 +318,7 @@ def send_login_code(request: SendCodeRequest):
     return {
         "message": "کد تأیید با موفقیت ایجاد شد."
     }
+
 
 @app.post("/auth/forgot-password/send-code")
 def send_password_reset_code(request: SendCodeRequest):

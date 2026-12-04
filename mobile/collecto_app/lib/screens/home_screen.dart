@@ -15,6 +15,7 @@ import 'login_screen.dart';
 import 'admin_products_screen.dart';
 import 'admin_orders_screen.dart';
 import 'favorites_screen.dart';
+import 'categories_screen.dart';
 
 class HomePage extends StatefulWidget {
   final int userId;
@@ -340,16 +341,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   IconData getCategoryIcon(String category) {
-    switch (category) {
-      case 'سکه':
-        return Icons.monetization_on;
-      case 'اسکناس':
-        return Icons.payments;
-      case 'تمبر':
-        return Icons.mail;
-      default:
-        return Icons.watch;
-    }
+    if (category.startsWith('سکه')) return Icons.monetization_on;
+    if (category.startsWith('اسکناس')) return Icons.payments;
+    if (category.startsWith('تمبر')) return Icons.mail;
+    return Icons.watch;
   }
 
   List<dynamic> filterProducts(List<dynamic> products) {
@@ -784,33 +779,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget buildCategoriesPage() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'دسته‌بندی محصولات',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'دسته موردنظر خود را انتخاب کنید.',
-            style: TextStyle(color: Colors.grey),
-          ),
-          const SizedBox(height: 20),
-          const Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              CategoryItem(title: 'سکه', icon: Icons.monetization_on),
-              CategoryItem(title: 'اسکناس', icon: Icons.payments),
-              CategoryItem(title: 'تمبر', icon: Icons.mail),
-              CategoryItem(title: 'اشیای قدیمی', icon: Icons.watch),
-            ],
-          ),
-        ],
-      ),
+    return CategoriesScreen(
+      cartService: cartService,
+      favoriteIds: favoriteIds,
+      onFavoriteTap: toggleFavorite,
     );
   }
 

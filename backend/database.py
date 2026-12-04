@@ -616,6 +616,8 @@ def update_order_status(order_id, status):
     connection = connect_db()
 
     try:
+        connection.execute("BEGIN IMMEDIATE")
+
         order = connection.execute("""
             SELECT id, status
             FROM orders
@@ -627,23 +629,19 @@ def update_order_status(order_id, status):
 
         old_status = order["status"]
 
-        if old_status == "cancelled" and status != "cancelled":
-            raise ValueError(
-                "سفارش لغوشده قابل فعال‌سازی مجدد نیست."
-            )
-
         if old_status == status:
+            connection.commit()
             return True
 
-        if status == "cancelled":
-            items = connection.execute("""
-                SELECT product_id, quantity
-                FROM order_items
-                WHERE order_id = ?
-            """, (order_id,)).fetchall()
+        items = connection.execute("""
+            SELECT product_id, quantity
+            FROM order_items
+            WHERE order_id = ?
+        """, (order_id,)).fetchall()
 
+        if old_status != "cancelled" and status == "cancelled":
             for item in items:
-                connection.execute("""
+                cursor = connection.execute("""
                     UPDATE products
                     SET quantity = quantity + ?
                     WHERE id = ?
@@ -652,6 +650,38 @@ def update_order_status(order_id, status):
                     item["product_id"]
                 ))
 
+                if cursor.rowcount == 0:
+                    raise ValueError(
+                        "یکی از محصولات سفارش در انبار پیدا نشد."
+                    )
+
+        elif old_status == "cancelled" and status != "cancelled":
+            for item in items:
+                cursor = connection.execute("""
+                    UPDATE products
+                    SET quantity = quantity - ?
+                    WHERE id = ? AND quantity >= ?
+                """, (
+                    item["quantity"],
+                    item["product_id"],
+                    item["quantity"]
+                ))
+
+                if cursor.rowcount == 0:
+                    product = connection.execute("""
+                        SELECT id FROM products
+                        WHERE id = ?
+                    """, (item["product_id"],)).fetchone()
+
+                    if not product:
+                        raise ValueError(
+                            "یکی از محصولات سفارش در انبار پیدا نشد."
+                        )
+
+                    raise ValueError(
+                        "موجودی یکی از محصولات برای فعال‌سازی سفارش کافی نیست."
+                    )
+
         connection.execute("""
             UPDATE orders
             SET status = ?
@@ -659,7 +689,6 @@ def update_order_status(order_id, status):
         """, (status, order_id))
 
         connection.commit()
-
         return True
 
     except Exception:
@@ -668,9 +697,3 @@ def update_order_status(order_id, status):
 
     finally:
         connection.close()
-
-
-if __name__ == "__main__":
-    create_tables()
-    print("Database is ready!")
-    print(get_database_stats())

@@ -20,6 +20,17 @@ class ProductService {
     };
   }
 
+  Future<List<dynamic>> getCategories() async {
+    final response = await http.get(Uri.parse('$baseUrl/categories'));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['categories'] as List<dynamic>;
+    }
+
+    throw Exception('خطا در دریافت دسته‌بندی‌ها: ${response.body}');
+  }
+
   Future<List<dynamic>> getProducts() async {
     final response = await http.get(Uri.parse('$baseUrl/products'));
 

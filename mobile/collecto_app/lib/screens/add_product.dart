@@ -25,13 +25,72 @@ class _AddProductPageState extends State<AddProductPage> {
 
   late final ProductService productService;
 
-  String selectedCategory = 'سکه';
+  List<Map<String, dynamic>> categories = [];
+
+  String? selectedCategory;
+  String? selectedSubcategory;
+
   bool isLoading = false;
+  bool isLoadingCategories = true;
 
   @override
   void initState() {
     super.initState();
     productService = ProductService(accessToken: widget.accessToken);
+    loadCategories();
+  }
+
+  Future<void> loadCategories() async {
+    try {
+      final result = await productService.getCategories();
+
+      final loadedCategories = result
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        categories = loadedCategories;
+
+        if (categories.isNotEmpty) {
+          selectedCategory = categories.first['name'] as String;
+
+          final subcategories = List<String>.from(
+            categories.first['subcategories'] ?? [],
+          );
+
+          selectedSubcategory = subcategories.isNotEmpty
+              ? subcategories.first
+              : null;
+        }
+
+        isLoadingCategories = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingCategories = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('خطا در دریافت دسته‌بندی‌ها: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  List<String> get currentSubcategories {
+    final category = categories.where(
+      (item) => item['name'] == selectedCategory,
+    );
+
+    if (category.isEmpty) return [];
+
+    return List<String>.from(category.first['subcategories'] ?? []);
   }
 
   InputDecoration fieldDecoration({
@@ -73,14 +132,38 @@ class _AddProductPageState extends State<AddProductPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
+    if (selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('دسته‌بندی را انتخاب کنید'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (currentSubcategories.isNotEmpty && selectedSubcategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('زیر‌دسته را انتخاب کنید'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isLoading = true;
     });
 
     try {
+      final categoryValue = selectedSubcategory == null
+          ? selectedCategory!
+          : '$selectedCategory - $selectedSubcategory';
+
       await productService.addProduct(
         name: nameController.text.trim(),
-        category: selectedCategory,
+        category: categoryValue,
         description: descriptionController.text.trim(),
         price: int.parse(priceController.text.trim()),
         quantity: int.parse(quantityController.text.trim()),
@@ -183,28 +266,74 @@ class _AddProductPageState extends State<AddProductPage> {
                   },
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedCategory,
-                  decoration: fieldDecoration(
-                    label: 'دسته‌بندی',
-                    icon: Icons.category,
-                  ),
-                  items: ['سکه', 'اسکناس', 'تمبر', 'سایر'].map((category) {
-                    return DropdownMenuItem<String>(
-                      value: category,
-                      child: Text(category),
-                    );
-                  }).toList(),
-                  onChanged: isLoading
-                      ? null
-                      : (value) {
-                          if (value != null) {
+                if (isLoadingCategories)
+                  const Center(child: CircularProgressIndicator(color: gold))
+                else if (categories.isEmpty)
+                  OutlinedButton.icon(
+                    onPressed: loadCategories,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('دریافت مجدد دسته‌بندی‌ها'),
+                  )
+                else ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    decoration: fieldDecoration(
+                      label: 'دسته‌بندی اصلی',
+                      icon: Icons.category,
+                    ),
+                    items: categories.map((category) {
+                      final name = category['name'] as String;
+
+                      return DropdownMenuItem<String>(
+                        value: name,
+                        child: Text(name),
+                      );
+                    }).toList(),
+                    onChanged: isLoading
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+
                             setState(() {
                               selectedCategory = value;
+
+                              final category = categories.firstWhere(
+                                (item) => item['name'] == value,
+                              );
+
+                              final subcategories = List<String>.from(
+                                category['subcategories'] ?? [],
+                              );
+
+                              selectedSubcategory = subcategories.isNotEmpty
+                                  ? subcategories.first
+                                  : null;
                             });
-                          }
-                        },
-                ),
+                          },
+                  ),
+                  const SizedBox(height: 16),
+                  if (currentSubcategories.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedSubcategory,
+                      decoration: fieldDecoration(
+                        label: 'زیر‌دسته',
+                        icon: Icons.account_tree_outlined,
+                      ),
+                      items: currentSubcategories.map((subcategory) {
+                        return DropdownMenuItem<String>(
+                          value: subcategory,
+                          child: Text(subcategory),
+                        );
+                      }).toList(),
+                      onChanged: isLoading
+                          ? null
+                          : (value) {
+                              setState(() {
+                                selectedSubcategory = value;
+                              });
+                            },
+                    ),
+                ],
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: descriptionController,
@@ -250,7 +379,10 @@ class _AddProductPageState extends State<AddProductPage> {
                 ),
                 const SizedBox(height: 28),
                 ElevatedButton(
-                  onPressed: isLoading ? null : saveProduct,
+                  onPressed:
+                      isLoading || isLoadingCategories || categories.isEmpty
+                      ? null
+                      : saveProduct,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: black,
                     foregroundColor: gold,
